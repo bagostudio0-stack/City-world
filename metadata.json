@@ -1,0 +1,6 @@
+{
+  "name": "Myanmar Drive",
+  "description": "3D Open World Myanmar City Driving Simulator featuring a Toyota Crown luxury sedan, virtual steering wheel, real-time rearview mirror, turn signals, and VIP taxi missions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

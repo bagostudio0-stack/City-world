@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Myanmar Drive — 3D City Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- HUD Overlay -->
+  <div id="hud">
+    <!-- Top Bar -->
+    <div id="top-bar">
+      <!-- Top Left: Mini-Map & Mission Pill -->
+      <div id="top-left-cluster">
+        <div id="minimap-wrap">
+          <canvas id="minimap-canvas" width="160" height="160"></canvas>
+          <div id="minimap-label">YANGON • MANDALAY</div>
+        </div>
+        <div id="mission-card" class="glass-panel">
+          <div id="mission-badge">VIP TAXI</div>
+          <div id="mission-text">Find a passenger at nearby hotels or bus stops</div>
+          <div id="mission-meta">
+            <span id="mission-dist">-- m</span>
+            <span id="mission-reward">0 ကျပ်</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Center: Real-Time Rearview Mirror -->
+      <div id="rearview-wrap">
+        <div id="rearview-mirror">
+          <div id="mirror-off-overlay">MIRROR OFF</div>
+          <div id="mirror-bezel-label">REARVIEW</div>
+        </div>
+        <button id="btn-mirror-toggle" class="mini-pill-btn" type="button" title="Toggle Rearview Mirror">
+          <span id="mirror-status-dot" class="dot-on"></span>
+          <span>Mirror: <b id="mirror-state-text">ON</b></span>
+        </button>
+      </div>
+
+      <!-- Top Right: Wallet, Fuel, Time & Quick Actions -->
+      <div id="top-right-cluster">
+        <div id="stats-row" class="glass-panel">
+          <div class="stat-item">
+            <span class="stat-label">KYAT (ကျပ်)</span>
+            <span id="kyat-value" class="stat-val gold">50,000 ကျပ်</span>
+          </div>
+          <div class="stat-divider"></div>
+          <div class="stat-item fuel-item">
+            <span class="stat-label">FUEL <span id="fuel-pct">100%</span></span>
+            <div class="fuel-track"><div id="fuel-fill"></div></div>
+          </div>
+        </div>
+
+        <div id="action-row">
+          <button id="btn-camera" class="hud-icon-btn" type="button" title="Camera View (C)">
+            <span class="btn-tag">C</span>
+            <span id="cam-label">CHASE</span>
+          </button>
+          <button id="btn-time" class="hud-icon-btn" type="button" title="Day / Sunset / Night">
+            <span class="btn-tag">☀</span>
+            <span id="time-label">DAY</span>
+          </button>
+          <button id="btn-garage" class="hud-icon-btn" type="button" title="Garage & Vehicles">
+            <span class="btn-tag">⚙</span>
+            <span>GARAGE</span>
+          </button>
+          <button id="btn-audio" class="hud-icon-btn" type="button" title="Toggle Sound">
+            <span class="btn-tag">🔊</span>
+            <span id="audio-label">SFX</span>
+          </button>
+          <button id="btn-fullscreen" class="hud-icon-btn" type="button" title="Fullscreen">
+            <span class="btn-tag">⛶</span>
+            <span id="fs-label">FULL</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Toast Notifications -->
+    <div id="toast-container"></div>
+
+    <!-- Refuel Prompt -->
+    <div id="refuel-banner" class="hidden glass-panel">
+      <div class="refuel-title">⛽ ဆီဆိုင် • FUEL STATION</div>
+      <div class="refuel-sub">Stop inside bay to refuel with Kyat</div>
+      <button id="btn-refuel" type="button">REFUEL FULL (<span id="refuel-cost">0</span> ကျပ်)</button>
+    </div>
+
+    <!-- Bottom Controls -->
+    <div id="bottom-controls">
+      <!-- Bottom Left: Virtual Steering Wheel + Turn Signals -->
+      <div id="left-controls">
+        <div id="signal-bar">
+          <button id="btn-sig-left" class="sig-btn" type="button" title="Left Signal (Q)">
+            <span class="sig-arrow left-arrow">◀</span>
+            <span class="key-hint">Q</span>
+          </button>
+          <button id="btn-sig-hazard" class="sig-btn hazard-btn" type="button" title="Hazard Lights (Z)">
+            <span class="hazard-icon">⚠</span>
+            <span class="key-hint">Z</span>
+          </button>
+          <button id="btn-sig-right" class="sig-btn" type="button" title="Right Signal (E)">
+            <span class="sig-arrow right-arrow">▶</span>
+            <span class="key-hint">E</span>
+          </button>
+        </div>
+
+        <div id="steering-wheel-area">
+          <div id="steering-wheel" role="slider" aria-label="Steering Wheel">
+            <svg viewBox="0 0 200 200" class="wheel-svg">
+              <defs>
+                <linearGradient id="rimGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#3a3f4a" />
+                  <stop offset="50%" stop-color="#1b1e25" />
+                  <stop offset="100%" stop-color="#484e5c" />
+                </linearGradient>
+                <linearGradient id="woodGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#5c2814" />
+                  <stop offset="50%" stop-color="#8b4220" />
+                  <stop offset="100%" stop-color="#4f200e" />
+                </linearGradient>
+                <linearGradient id="spokeGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stop-color="#d2d7e0" />
+                  <stop offset="100%" stop-color="#6d7585" />
+                </linearGradient>
+              </defs>
+              <!-- Outer Leather/Wood Rim -->
+              <circle cx="100" cy="100" r="82" fill="none" stroke="url(#rimGrad)" stroke-width="20" />
+              <path d="M 38 46 A 82 82 0 0 1 162 46" fill="none" stroke="url(#woodGrad)" stroke-width="18" stroke-linecap="round" />
+              <path d="M 46 162 A 82 82 0 0 0 154 162" fill="none" stroke="url(#woodGrad)" stroke-width="16" stroke-linecap="round" opacity="0.85" />
+              <!-- Top Center Marker -->
+              <rect x="94" y="8" width="12" height="20" rx="4" fill="#f5b82e" stroke="#111" stroke-width="1.5" />
+              <!-- Spokes -->
+              <path d="M 22 92 L 76 92 L 78 112 L 22 108 Z" fill="url(#spokeGrad)" />
+              <path d="M 178 92 L 124 92 L 122 112 L 178 108 Z" fill="url(#spokeGrad)" />
+              <path d="M 88 122 L 112 122 L 108 178 L 92 178 Z" fill="url(#spokeGrad)" />
+              <!-- Center Hub -->
+              <circle cx="100" cy="100" r="32" fill="#181b22" stroke="#9aa3b2" stroke-width="3" />
+              <circle cx="100" cy="100" r="24" fill="#101217" stroke="#c9a24b" stroke-width="1.5" />
+              <!-- Stylized Crown Emblem -->
+              <path d="M 87 107 L 85 93 L 93 99 L 100 89 L 107 99 L 115 93 L 113 107 Z" fill="#e5b84b" />
+              <rect x="87" y="109" width="26" height="4" rx="1.5" fill="#e5b84b" />
+            </svg>
+          </div>
+          <div id="steer-angle-readout">0°</div>
+        </div>
+      </div>
+
+      <!-- Bottom Center: Digital Cluster Readout -->
+      <div id="center-cluster" class="glass-panel">
+        <div id="gear-pill">D</div>
+        <div id="speed-block">
+          <span id="speed-value">0</span>
+          <span class="speed-unit">KM/H</span>
+        </div>
+        <div id="rpm-bar-wrap">
+          <div id="rpm-bar-fill"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Right: Pedals & Vehicle Switches -->
+      <div id="right-controls">
+        <div id="utility-buttons">
+          <button id="btn-lights" class="util-btn" type="button" title="Headlights (L)">
+            <span class="util-icon">💡</span>
+            <span id="lights-label">LOW</span>
+          </button>
+          <button id="btn-horn" class="util-btn" type="button" title="Horn (H)">
+            <span class="util-icon">📢</span>
+            <span>HORN</span>
+          </button>
+          <button id="btn-handbrake" class="util-btn" type="button" title="Handbrake (Space)">
+            <span class="util-icon">🅿</span>
+            <span>PARK</span>
+          </button>
+        </div>
+
+        <div id="pedals-row">
+          <button id="pedal-brake" class="pedal-btn brake-pedal" type="button" aria-label="Brake and Reverse">
+            <span class="pedal-tread"></span>
+            <span class="pedal-label">BRAKE / R</span>
+          </button>
+          <button id="pedal-gas" class="pedal-btn gas-pedal" type="button" aria-label="Gas Accelerator">
+            <span class="pedal-tread"></span>
+            <span class="pedal-label">GAS</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Garage / Vehicle Switcher Modal -->
+  <div id="garage-modal" class="modal-backdrop hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <div>
+          <h2>MYANMAR GARAGE</h2>
+          <p class="modal-sub">Select Vehicle &amp; Crown Metallic Paint</p>
+        </div>
+        <button id="btn-close-garage" class="close-btn" type="button">✕</button>
+      </div>
+
+      <div id="vehicle-grid" class="vehicle-grid"></div>
+
+      <div id="paint-section" class="paint-section">
+        <div class="paint-title">Toyota Crown Clearcoat Paint</div>
+        <div class="paint-swatches">
+          <button class="swatch-btn active" data-paint="pearl" type="button">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#ffffff,#d9ddd3);"></span>
+            <span>Pearl White</span>
+          </button>
+          <button class="swatch-btn" data-paint="black" type="button">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#2a303c,#090a0d);"></span>
+            <span>Obsidian Black</span>
+          </button>
+          <button class="swatch-btn" data-paint="silver" type="button">
+            <span class="swatch-dot" style="background: linear-gradient(135deg,#e4e8ee,#8e98a6);"></span>
+            <span>Metallic Silver</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="controls-legend">
+        <span><b>PC:</b> W/S Gas &amp; Brake • A/D or ◀/▶ Steer • Space Handbrake • Q/E Signals • Z Hazard • C Cam • L Lights • H Horn</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="three.min.js"></script>
+  <script src="textures.js"></script>
+  <script src="audio.js"></script>
+  <script src="vehicles.js"></script>
+  <script src="world.js"></script>
+  <script src="main.js"></script>
+</body>
+</html>
